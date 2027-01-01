@@ -213,6 +213,7 @@ container deployments:
 | `CONFIG_PATH` | `"config.json"` | Path to the configuration file. |
 | `PORT` | `"8080"` | HTTP server listening port. |
 | `NTFY_AUTH` | Config value | Authorization header or token for ntfy. |
+| `NTFY_AUTH_FILE` | Config value | Path to a file whose trimmed contents provide `NTFY_AUTH` (max 64 KiB). Use with mounted Docker/Podman secrets to keep tokens out of `inspect` output. Mutually exclusive with `NTFY_AUTH`; missing or oversized files fail startup. |
 | `DOH_URL` | `"https://dns.google/resolve"` | Upstream DNS-over-HTTPS endpoint. |
 
 ## Web dashboard and API

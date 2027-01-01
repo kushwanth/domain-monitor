@@ -71,6 +71,7 @@ const (
 	MaxNotificationPayloadSize   = 1 << 20  // 1 MB
 	MaxPricingResponseSize       = 5 << 20  // 5 MB
 	MaxEmailProviderResponseSize = 64 << 10 // 64 KB
+	MaxEnvFileSize               = 64 << 10 // 64 KB
 )
 
 // Standard Timeouts & Intervals
@@ -144,6 +145,7 @@ const (
 	EnvPort       = "PORT"
 	EnvDoHURL     = "DOH_URL"
 	EnvNtfyAuth   = "NTFY_AUTH"
+	EnvFileSuffix = "_FILE"
 )
 
 // HTTP Constants
@@ -1088,6 +1090,8 @@ const (
 	MsgErrBootstrapStatus                    = "bootstrap status %d"
 	MsgErrBootstrapDecodeError               = "bootstrap decode error"
 	MsgErrFailedToReadConfig                 = "failed to read config file"
+	MsgErrEnvBothDirectAndFile               = "environment variables %s and %s are mutually exclusive"
+	MsgErrFailedToReadEnvFile                = "failed to read %s: %w"
 	MsgErrJSONUnmarshalFailed                = "json unmarshal failed"
 	MsgErrEnrichedJSONUnmarshalFailed        = "json unmarshal failed in %s: %w"
 	MsgErrDomainIndexContext                 = "domain at index %d"

@@ -50,7 +50,7 @@ func TestLoadConfigInjectedReader(t *testing.T) {
 }
 
 func TestRepositoryExampleConfigCompiles(t *testing.T) {
-	for _, environmentVariable := range []string{EnvPort, EnvNtfyAuth, EnvDoHURL} {
+	for _, environmentVariable := range []string{EnvPort, EnvNtfyAuth, EnvNtfyAuth + EnvFileSuffix, EnvDoHURL} {
 		t.Setenv(environmentVariable, StrEmpty)
 	}
 
@@ -1273,4 +1273,77 @@ func TestConfigRejectsReservedDNSTaskNames(t *testing.T) {
 		return []byte(`{"notifications":{"ntfy":{"url":"https://ntfy.invalid/topic"}},"dns_records":[{"hostname":"example.com","name":" __caa__web ","type":"A","expected":["192.0.2.1"]}]}`), nil
 	})
 	require.ErrorContains(t, err, "reserved")
+}
+
+func TestConfigOverridesFileSupport(t *testing.T) {
+	resetEnv := func(t *testing.T) {
+		t.Helper()
+		for _, env := range []string{EnvPort, EnvNtfyAuth, EnvNtfyAuth + EnvFileSuffix, EnvDoHURL} {
+			t.Setenv(env, StrEmpty)
+		}
+	}
+	writeSecret := func(t *testing.T, name, content string) string {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		require.NoError(t, os.WriteFile(path, []byte(content), 0600))
+		return path
+	}
+
+	t.Run("reads and trims NTFY_AUTH_FILE", func(t *testing.T) {
+		resetEnv(t)
+		t.Setenv(EnvNtfyAuth+EnvFileSuffix, writeSecret(t, "ntfy_auth", "  secret-token\r\n"))
+
+		cfg, err := loadConfig(context.Background(), "memory.json", func(string) ([]byte, error) {
+			return []byte(`{"notifications":{"ntfy":{"url":"http://ntfy.invalid/topic"}}}`), nil
+		})
+		require.NoError(t, err)
+		require.NotNil(t, cfg.Notifications.Ntfy)
+		assert.Equal(t, "secret-token", cfg.Notifications.Ntfy.Auth)
+	})
+
+	t.Run("whitespace-only NTFY_AUTH_FILE leaves config unchanged", func(t *testing.T) {
+		resetEnv(t)
+		t.Setenv(EnvNtfyAuth+EnvFileSuffix, writeSecret(t, "ntfy_auth", "  \n\t "))
+
+		cfg, err := loadConfig(context.Background(), "memory.json", func(string) ([]byte, error) {
+			return []byte(`{}`), nil
+		})
+		require.NoError(t, err)
+		assert.Nil(t, cfg.Notifications.Ntfy)
+	})
+
+	t.Run("rejects NTFY_AUTH and NTFY_AUTH_FILE together", func(t *testing.T) {
+		resetEnv(t)
+		t.Setenv(EnvNtfyAuth, "direct-secret")
+		t.Setenv(EnvNtfyAuth+EnvFileSuffix, writeSecret(t, "ntfy_auth", "file-secret"))
+
+		_, err := loadConfig(context.Background(), "memory.json", func(string) ([]byte, error) {
+			return []byte(`{}`), nil
+		})
+		require.ErrorContains(t, err, "mutually exclusive")
+		assert.NotContains(t, err.Error(), "direct-secret")
+		assert.NotContains(t, err.Error(), "file-secret")
+	})
+
+	t.Run("reports missing NTFY_AUTH_FILE", func(t *testing.T) {
+		resetEnv(t)
+		t.Setenv(EnvNtfyAuth+EnvFileSuffix, filepath.Join(t.TempDir(), "missing"))
+
+		_, err := loadConfig(context.Background(), "memory.json", func(string) ([]byte, error) {
+			return []byte(`{}`), nil
+		})
+		require.ErrorIs(t, err, os.ErrNotExist)
+		assert.Contains(t, err.Error(), EnvNtfyAuth+EnvFileSuffix)
+	})
+
+	t.Run("rejects oversized NTFY_AUTH_FILE", func(t *testing.T) {
+		resetEnv(t)
+		t.Setenv(EnvNtfyAuth+EnvFileSuffix, writeSecret(t, "ntfy_auth", strings.Repeat("x", MaxEnvFileSize+1)))
+
+		_, err := loadConfig(context.Background(), "memory.json", func(string) ([]byte, error) {
+			return []byte(`{}`), nil
+		})
+		require.ErrorIs(t, err, ErrReadLimitExceeded)
+		assert.Contains(t, err.Error(), EnvNtfyAuth+EnvFileSuffix)
+	})
 }

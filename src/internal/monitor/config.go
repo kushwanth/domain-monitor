@@ -24,13 +24,17 @@ func LoadConfig(ctx context.Context, path string) (AppConfig, error) {
 }
 
 func readConfigFile(path string) ([]byte, error) {
-	// #nosec G304,G703 -- path is the operator-selected configuration file.
+	return readFileBounded(path, MaxConfigFileSize)
+}
+
+func readFileBounded(path string, limit int64) ([]byte, error) {
+	// #nosec G304,G703 -- path is an operator-selected configuration or environment file.
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = file.Close() }() // read-only close
-	return readBounded(file, MaxConfigFileSize)
+	return readBounded(file, limit)
 }
 
 func loadConfig(ctx context.Context, path string, readFile func(string) ([]byte, error)) (AppConfig, error) {
@@ -60,7 +64,9 @@ func loadConfig(ctx context.Context, path string, readFile func(string) ([]byte,
 		return AppConfig{}, enrichJSONError(err, &looseConfig)
 	}
 
-	applyConfigOverrides(&config)
+	if err := applyConfigOverrides(&config); err != nil {
+		return AppConfig{}, err
+	}
 	return compileRawConfig(config)
 }
 
@@ -221,11 +227,15 @@ func compileRawConfig(raw RawConfig) (AppConfig, error) {
 	return cfg, nil
 }
 
-func applyConfigOverrides(config *RawConfig) {
+func applyConfigOverrides(config *RawConfig) error {
 	if p := strings.TrimSpace(os.Getenv(EnvPort)); p != StrEmpty {
 		config.Port = p
 	}
-	if t := strings.TrimSpace(os.Getenv(EnvNtfyAuth)); t != StrEmpty {
+	t, err := envOrFile(EnvNtfyAuth)
+	if err != nil {
+		return err
+	}
+	if t != StrEmpty {
 		if config.Notifications.Ntfy == nil {
 			config.Notifications.Ntfy = &NtfyConfig{}
 		}
@@ -234,6 +244,24 @@ func applyConfigOverrides(config *RawConfig) {
 	if u := strings.TrimSpace(os.Getenv(EnvDoHURL)); u != StrEmpty {
 		config.DoHURL = u
 	}
+	return nil
+}
+
+func envOrFile(name string) (string, error) {
+	direct := strings.TrimSpace(os.Getenv(name))
+	fileEnv := name + EnvFileSuffix
+	filePath := strings.TrimSpace(os.Getenv(fileEnv))
+	if direct != StrEmpty && filePath != StrEmpty {
+		return StrEmpty, fmt.Errorf(MsgErrEnvBothDirectAndFile, name, fileEnv)
+	}
+	if filePath == StrEmpty {
+		return direct, nil
+	}
+	body, err := readFileBounded(filePath, MaxEnvFileSize)
+	if err != nil {
+		return StrEmpty, fmt.Errorf(MsgErrFailedToReadEnvFile, fileEnv, err)
+	}
+	return strings.TrimSpace(string(body)), nil
 }
 
 func validateConfigEndpoints(config *AppConfig) error {

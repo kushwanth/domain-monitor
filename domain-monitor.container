@@ -6,9 +6,10 @@ After=network-online.target
 # Replace with your actual GitHub username and repository name
 Image=ghcr.io/your-github-username/your-repo-name@sha256:REPLACE_WITH_RELEASE_DIGEST
 
-# Add your auth tokens using Secrets here to avoid hardcoding them in config.json
+# Add your auth tokens using mounted Secrets (NTFY_AUTH_FILE) to avoid exposing them in inspect output or config.json
 # Create them using: podman secret create <secret-name> <file-with-secret>
-# Secret=ntfy-auth,type=env,target=NTFY_AUTH
+# Secret=ntfy-auth,target=/run/secrets/ntfy-auth,mode=0400
+# Environment=NTFY_AUTH_FILE=/run/secrets/ntfy-auth
 
 # Use the immutable digest published for the reviewed release. Upgrade only by
 # replacing this digest after reviewing release notes and configuration changes.
