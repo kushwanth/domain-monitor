@@ -1124,7 +1124,7 @@ func TestOptionalNotificationProvidersLoadAndInitialize(t *testing.T) {
 		{name: "ntfy auth only", body: `{}`, ntfyAuthEnv: "secret"},
 		{name: "ntfy only", body: `{"notifications":{"ntfy":{"url":"https://ntfy.invalid/topic"}}}`, wantNtfy: true},
 		{name: "invalid ntfy URL", body: `{"notifications":{"ntfy":{"url":"not-a-url"}}}`, wantErr: "invalid ntfy"},
-		{name: "authenticated HTTP ntfy", body: `{"notifications":{"ntfy":{"url":"http://ntfy.invalid/topic","auth":"secret"}}}`, wantErr: "authenticated ntfy requires HTTPS"},
+		{name: "authenticated HTTP ntfy", body: `{"notifications":{"ntfy":{"url":"http://ntfy.invalid/topic","auth":"secret"}}}`, wantNtfy: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv(EnvNtfyAuth, tc.ntfyAuthEnv)

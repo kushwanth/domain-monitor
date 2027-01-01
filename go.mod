@@ -1,6 +1,6 @@
 module domain_monitor
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/likexian/gokit v0.25.16 // indirect

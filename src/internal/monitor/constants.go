@@ -1120,7 +1120,6 @@ const (
 	MsgErrUnknownResultCode                 = "unknown result code %q"
 	MsgErrInvalidFindingSeverity            = "invalid finding severity %d"
 	MsgErrUnknownFindingSeverity            = "unknown finding severity %q"
-	MsgErrAuthenticatedNtfyRequiresHTTPS    = "authenticated ntfy requires HTTPS"
 	MsgErrNotificationRedirectChangedOrigin = "notification redirect changed origin"
 	MsgErrIncompleteResolverEvidence        = "incomplete resolver evidence: %w"
 	MsgErrResolverDisagreementFor           = "resolver disagreement for %s"

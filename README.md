@@ -105,7 +105,7 @@ Changes require a restart.
 | `email_providers_dir` | string | `./data/email_providers` | Optional startup directory of provider JSON files, overriding bundled presets by filename. A missing default directory uses bundled presets; an explicitly configured missing directory, malformed definition, or unknown configured provider fails startup. |
 | `resolvers` | array | `["1.1.1.1"...]` | Global DNS resolver IPs. Checks compare the first two observations when available; additional entries remain available to protocol-specific failover paths. |
 | `doh_url` | string | `"https://dns.google/resolve"` | Trusted upstream JSON DoH validator used to corroborate local DNSSEC evidence; this daemon is not an independent root-to-zone validator. |
-| `notifications` | object | Optional | Omit it to disable external delivery. Configure `ntfy.url` with a valid HTTP(S) URL. Empty or incomplete provider settings are disabled. Authenticated ntfy requires HTTPS. Cross-origin notification redirects are rejected. |
+| `notifications` | object | Optional | Omit it to disable external delivery. Configure `ntfy.url` with a valid HTTP(S) URL. Empty or incomplete provider settings are disabled. Cross-origin notification redirects are rejected. |
 
 RDAP and public-metadata clients connect directly so proxy resolution cannot bypass destination policy. The operator-selected notification client may use environment proxy settings; credentials are never followed across origins.
 

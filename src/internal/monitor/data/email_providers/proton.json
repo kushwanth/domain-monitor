@@ -1,4 +1,4 @@
 {
-  "mx_records": ["protonmail.ch"],
+  "mx_records": ["protonmail.ch", "proton.me"],
   "dkim_selectors": ["protonmail", "protonmail2", "protonmail3"]
 }

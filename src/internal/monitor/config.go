@@ -273,12 +273,6 @@ func validateNotificationEndpoints(notifications *Notifications) error {
 			if err := validateHTTPURL(ntfy.URL); err != nil {
 				return fmt.Errorf(MsgErrInvalidNtfyURL, err)
 			}
-			if ntfy.Auth != StrEmpty {
-				endpoint, err := url.Parse(ntfy.URL)
-				if err != nil || !strings.EqualFold(endpoint.Scheme, SchemeHTTPSName) {
-					return fmt.Errorf(MsgErrInvalidNtfyURL, errors.New(MsgErrAuthenticatedNtfyRequiresHTTPS))
-				}
-			}
 		}
 	}
 	return nil
